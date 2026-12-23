@@ -7,6 +7,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -18,6 +20,7 @@ public final class SplitEmptyLogoHider {
     private static final String EMPTY_LOGO_RESOURCE = "no_read";
 
     private static final Map<TextView, Drawable> ORIGINAL_TOP_DRAWABLES = new WeakHashMap<>();
+    private static final Map<Activity, Boolean> TRACKED_ACTIVITIES = new WeakHashMap<>();
 
     private SplitEmptyLogoHider() {
     }
@@ -28,6 +31,10 @@ public final class SplitEmptyLogoHider {
         }
 
         try {
+            synchronized (TRACKED_ACTIVITIES) {
+                TRACKED_ACTIVITIES.put(activity, Boolean.TRUE);
+            }
+
             View decorView = activity.getWindow() != null
                     ? activity.getWindow().getDecorView()
                     : null;
@@ -35,10 +42,26 @@ public final class SplitEmptyLogoHider {
                 return;
             }
 
-            boolean hide = CustomSettings.isHideSplitEmptyLogoEnabled();
+            boolean hide = CustomSettings.isHideDcInsideUiEnabled();
             String targetText = resolveTargetText(activity);
             Drawable fallbackLogo = hide ? resolveFallbackLogo(activity) : null;
             updateViewTree(decorView, targetText, hide, fallbackLogo);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void refresh() {
+        try {
+            List<Activity> activities;
+            synchronized (TRACKED_ACTIVITIES) {
+                activities = new ArrayList<>(TRACKED_ACTIVITIES.keySet());
+            }
+
+            for (Activity activity : activities) {
+                if (activity != null) {
+                    apply(activity);
+                }
+            }
         } catch (Throwable ignored) {
         }
     }

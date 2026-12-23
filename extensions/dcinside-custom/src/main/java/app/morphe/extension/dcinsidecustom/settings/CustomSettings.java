@@ -4,16 +4,18 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import app.morphe.extension.dcinsidecustom.main.MainLogoHider;
+import app.morphe.extension.dcinsidecustom.splash.SplashIconHider;
+import app.morphe.extension.dcinsidecustom.split.SplitEmptyLogoHider;
 import app.morphe.extension.dcinsidecustom.title.GalleryListTitleHider;
 import app.morphe.extension.dcinsidecustom.title.ReadTopTitleHider;
+import app.morphe.extension.dcinsidecustom.toolbar.AutoRefreshRelocator;
 
 public final class CustomSettings {
     public static final String PREFS_NAME = "dcinside_custom_prefs";
     public static final String KEY_WILDCARD_BLOCK = "dcinside_custom_wildcard_block";
     public static final String KEY_DISABLE_COMMENT_LIST_BLOCK = "dcinside_custom_disable_comment_list_block";
-    public static final String KEY_HIDE_SPLIT_EMPTY_LOGO = "dcinside_custom_hide_split_empty_logo";
-    public static final String KEY_HIDE_GALLERY_LIST_TITLE = "dcinside_custom_hide_gallery_list_title";
-    public static final String KEY_HIDE_READ_TOP_TITLE = "dcinside_custom_hide_read_top_title";
+    public static final String KEY_HIDE_DCINSIDE_UI = "dcinside_custom_hide_dcinside_ui";
 
     private static final SharedPreferences.OnSharedPreferenceChangeListener PREFERENCE_CHANGE_LISTENER =
             (preferences, key) -> onPreferenceChanged(key);
@@ -59,12 +61,32 @@ public final class CustomSettings {
     }
 
     private static void onPreferenceChanged(String key) {
+        if (!KEY_HIDE_DCINSIDE_UI.equals(key)) {
+            return;
+        }
+
         try {
-            if (KEY_HIDE_GALLERY_LIST_TITLE.equals(key)) {
-                GalleryListTitleHider.refresh();
-            } else if (KEY_HIDE_READ_TOP_TITLE.equals(key)) {
-                ReadTopTitleHider.refresh();
-            }
+            GalleryListTitleHider.refresh();
+        } catch (Throwable ignored) {
+        }
+        try {
+            ReadTopTitleHider.refresh();
+        } catch (Throwable ignored) {
+        }
+        try {
+            SplitEmptyLogoHider.refresh();
+        } catch (Throwable ignored) {
+        }
+        try {
+            AutoRefreshRelocator.refresh();
+        } catch (Throwable ignored) {
+        }
+        try {
+            MainLogoHider.refresh();
+        } catch (Throwable ignored) {
+        }
+        try {
+            SplashIconHider.refresh();
         } catch (Throwable ignored) {
         }
     }
@@ -127,15 +149,7 @@ public final class CustomSettings {
         return getBoolean(KEY_DISABLE_COMMENT_LIST_BLOCK);
     }
 
-    public static boolean isHideSplitEmptyLogoEnabled() {
-        return getBoolean(KEY_HIDE_SPLIT_EMPTY_LOGO);
-    }
-
-    public static boolean isHideGalleryListTitleEnabled() {
-        return getBoolean(KEY_HIDE_GALLERY_LIST_TITLE);
-    }
-
-    public static boolean isHideReadTopTitleEnabled() {
-        return getBoolean(KEY_HIDE_READ_TOP_TITLE);
+    public static boolean isHideDcInsideUiEnabled() {
+        return getBoolean(KEY_HIDE_DCINSIDE_UI);
     }
 }

@@ -18,14 +18,14 @@ public final class GalleryListTitleHider {
 
     public static void apply(TextView titleView) {
         try {
-            CONTROLLER.apply(titleView, CustomSettings.isHideGalleryListTitleEnabled());
+            CONTROLLER.apply(titleView, CustomSettings.isHideDcInsideUiEnabled());
         } catch (Throwable ignored) {
         }
     }
 
     public static void refresh() {
         try {
-            CONTROLLER.refresh(CustomSettings.isHideGalleryListTitleEnabled());
+            CONTROLLER.refresh(CustomSettings.isHideDcInsideUiEnabled());
         } catch (Throwable ignored) {
         }
     }

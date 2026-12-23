@@ -53,6 +53,21 @@ private fun ClassDef.isPostReadToolbar(): Boolean =
         hasMethod("getTitleView", TITLE_VIEW_CLASS, emptyList()) &&
         hasMethod("setInfoTitle", "V", listOf(CHAR_SEQUENCE))
 
+private fun Method.invokesSuperToolbarOnAttachedToWindow(): Boolean {
+    val instructions = implementation?.instructions ?: return false
+    return instructions.any { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_SUPER) {
+            return@any false
+        }
+
+        val reference = instruction.getReference<MethodReference>() ?: return@any false
+        reference.definingClass == TOOLBAR_CLASS &&
+            reference.name == "onAttachedToWindow" &&
+            reference.returnType == "V" &&
+            reference.parameterTypes.isEmpty()
+    }
+}
+
 // Hooks DcListToolbar.setTitle(CharSequence).
 internal object ListToolbarSetTitleFingerprint : Fingerprint(
     name = "setTitle",
@@ -60,6 +75,17 @@ internal object ListToolbarSetTitleFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, classDef ->
         classDef.isGalleryListToolbar() && method.invokesSuperToolbarSetTitle()
+    },
+)
+
+// Hooks DcListToolbar.onAttachedToWindow(). Used to register the auto-refresh icon
+// relocator with the toolbar once it is attached.
+internal object ListToolbarOnAttachedToWindowFingerprint : Fingerprint(
+    name = "onAttachedToWindow",
+    parameters = emptyList(),
+    returnType = "V",
+    custom = { method, classDef ->
+        classDef.isGalleryListToolbar() && method.invokesSuperToolbarOnAttachedToWindow()
     },
 )
 

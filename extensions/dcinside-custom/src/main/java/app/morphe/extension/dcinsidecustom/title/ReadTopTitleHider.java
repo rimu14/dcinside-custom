@@ -18,14 +18,14 @@ public final class ReadTopTitleHider {
 
     public static void apply(TextView titleView) {
         try {
-            CONTROLLER.apply(titleView, CustomSettings.isHideReadTopTitleEnabled());
+            CONTROLLER.apply(titleView, CustomSettings.isHideDcInsideUiEnabled());
         } catch (Throwable ignored) {
         }
     }
 
     public static void refresh() {
         try {
-            CONTROLLER.refresh(CustomSettings.isHideReadTopTitleEnabled());
+            CONTROLLER.refresh(CustomSettings.isHideDcInsideUiEnabled());
         } catch (Throwable ignored) {
         }
     }

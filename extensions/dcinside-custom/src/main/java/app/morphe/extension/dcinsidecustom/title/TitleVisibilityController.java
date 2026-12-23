@@ -1,17 +1,18 @@
 package app.morphe.extension.dcinsidecustom.title;
 
-import android.view.View;
 import android.widget.TextView;
 
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Tracks title views owned by app toolbars and hides or restores only the tracked view.
+ * Tracks title views owned by app toolbars and hides or restores only the tracked view's alpha.
  *
- * <p>The app sets the title text and its visibility together from {@code setTitle(CharSequence)}.
+ * <p>The title is hidden with {@code setAlpha(0f)} instead of changing its visibility, so the
+ * TextView stays in the layout and keeps receiving clicks while hidden. The app still owns the
+ * title's visibility and sets the text and visibility together from {@code setTitle(CharSequence)}.
  * Empty titles are intentionally treated as app-hidden: they are never resurrected when the
- * feature is turned off, and any saved visibility from a previous non-empty title is discarded.
+ * feature is turned off, and any saved alpha from a previous non-empty title is discarded.
  */
 public final class TitleVisibilityController {
     private final Map<TextView, ViewState> trackedViews = new WeakHashMap<>();
@@ -44,25 +45,27 @@ public final class TitleVisibilityController {
 
         if (hide) {
             if (!hasTitle) {
-                // The app hid the empty title itself. Forget any saved visibility so a later
-                // non-empty title captures the app's fresh visibility.
+                // Empty title: the app has hidden it itself. Restore our alpha (the app keeps
+                // visibility GONE) and forget the saved state so a later non-empty title captures
+                // the app's fresh alpha.
+                restoreAlphaIfNeeded(titleView, state);
                 state.hiddenByUs = false;
                 return;
             }
 
             if (state.hiddenByUs) {
-                // The app re-applied VISIBLE for a new non-empty title; keep it hidden.
-                if (titleView.getVisibility() != View.GONE) {
-                    titleView.setVisibility(View.GONE);
+                // The app re-applied the title for a new non-empty value; keep it transparent.
+                if (titleView.getAlpha() != 0f) {
+                    titleView.setAlpha(0f);
                 }
                 return;
             }
 
-            int currentVisibility = titleView.getVisibility();
-            if (currentVisibility != View.GONE) {
-                state.savedVisibility = currentVisibility;
+            float currentAlpha = titleView.getAlpha();
+            if (currentAlpha != 0f) {
+                state.savedAlpha = currentAlpha;
                 state.hiddenByUs = true;
-                titleView.setVisibility(View.GONE);
+                titleView.setAlpha(0f);
             }
             return;
         }
@@ -72,8 +75,18 @@ public final class TitleVisibilityController {
         }
 
         state.hiddenByUs = false;
-        if (hasTitle && titleView.getVisibility() != state.savedVisibility) {
-            titleView.setVisibility(state.savedVisibility);
+        if (hasTitle) {
+            if (titleView.getAlpha() != state.savedAlpha) {
+                titleView.setAlpha(state.savedAlpha);
+            }
+        } else {
+            restoreAlphaIfNeeded(titleView, state);
+        }
+    }
+
+    private static void restoreAlphaIfNeeded(TextView titleView, ViewState state) {
+        if (titleView.getAlpha() == 0f && state.savedAlpha != 0f) {
+            titleView.setAlpha(state.savedAlpha);
         }
     }
 
@@ -83,7 +96,7 @@ public final class TitleVisibilityController {
     }
 
     private static final class ViewState {
-        int savedVisibility = View.VISIBLE;
+        float savedAlpha = 1f;
         boolean hiddenByUs;
     }
 }

@@ -4,18 +4,23 @@ import android.app.Activity;
 import android.app.Application;
 import android.app.Fragment;
 import android.app.FragmentManager;
+import android.content.Context;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.view.View;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Locale;
+
+import app.morphe.extension.dcinsidecustom.splash.SplashIconHider;
 
 public final class CustomSettingsInjector implements Application.ActivityLifecycleCallbacks {
     private static final String SETTINGS_ACTIVITY_CLASS =
@@ -23,6 +28,8 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
     private static final String FEATURES_SCREEN_KEY = "morphe_pref_category_features";
     private static final String FEATURES_TITLE_RESOURCE = "morphe_settings_section_features";
     private static final String FEATURES_ICON_RESOURCE = "morphe_pref_icon_features";
+    private static final String MORPHE_SWITCH_PREFERENCE_CLASS =
+            "app.morphe.extension.shared.settings.preference.MorpheSwitchPreference";
     private static final int SETTINGS_FRAGMENT_CONTAINER_ID = 0x00f00001;
     private static final long RETRY_DELAY_MS = 32L;
     private static final int MAX_RETRY_ATTEMPTS = 25;
@@ -41,26 +48,16 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
     private static final String COMMENT_LIST_BLOCK_SUMMARY_EN =
             "Disables block filtering in comment lists and comment notifications.";
 
-    private static final String HIDE_SPLIT_EMPTY_LOGO_TITLE_KO = "분할 모드 빈 화면 로고 숨기기";
-    private static final String HIDE_SPLIT_EMPTY_LOGO_TITLE_EN = "Hide split mode empty logo";
-    private static final String HIDE_SPLIT_EMPTY_LOGO_SUMMARY_KO =
-            "분할 모드에서 선택된 글이 없을 때 표시되는 디시인사이드 로고를 숨깁니다.";
-    private static final String HIDE_SPLIT_EMPTY_LOGO_SUMMARY_EN =
-            "Hides the DCInside logo shown when no post is selected in split mode.";
-
-    private static final String HIDE_GALLERY_LIST_TITLE_TITLE_KO = "글목록 상단 갤러리 이름 숨기기";
-    private static final String HIDE_GALLERY_LIST_TITLE_TITLE_EN = "Hide gallery list title";
-    private static final String HIDE_GALLERY_LIST_TITLE_SUMMARY_KO =
-            "갤러리 글목록 화면 위쪽에 표시되는 갤러리 이름을 숨깁니다.";
-    private static final String HIDE_GALLERY_LIST_TITLE_SUMMARY_EN =
-            "Hides the gallery name shown at the top of the gallery post list screen.";
-
-    private static final String HIDE_READ_TOP_TITLE_TITLE_KO = "게시글 상단 큰 제목 숨기기";
-    private static final String HIDE_READ_TOP_TITLE_TITLE_EN = "Hide post top large title";
-    private static final String HIDE_READ_TOP_TITLE_SUMMARY_KO =
-            "글 내용 위에 표시되는 제목 중 맨 위 큰 제목을 숨깁니다.";
-    private static final String HIDE_READ_TOP_TITLE_SUMMARY_EN =
-            "Hides the larger top title shown above the post content.";
+    private static final String HIDE_DCINSIDE_UI_TITLE_KO = "디시 숨기기";
+    private static final String HIDE_DCINSIDE_UI_TITLE_EN = "Hide DCInside UI";
+    private static final String HIDE_DCINSIDE_UI_SUMMARY_KO =
+            "시작 화면 아이콘, 메인 상단 dcinside.com 로고, 분할 모드 빈 화면 로고, " +
+                    "글목록 갤러리 이름, 게시글 상단 큰 제목을 숨기고 " +
+                    "자동새로고침 버튼을 메뉴 옆으로 이동합니다.";
+    private static final String HIDE_DCINSIDE_UI_SUMMARY_EN =
+            "Hides the startup splash icon, main top dcinside.com logo, split-mode empty logo, " +
+                    "gallery list title, and post top large title, and moves the auto-refresh " +
+                    "button next to the menu button.";
 
     private static final CustomSettingsInjector INSTANCE = new CustomSettingsInjector();
 
@@ -73,16 +70,19 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
 
     @Override
     public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+        SplashIconHider.onActivityCreated(activity);
         tryInject(activity, 0);
     }
 
     @Override
     public void onActivityStarted(Activity activity) {
+        SplashIconHider.onActivityStarted(activity);
         tryInject(activity, 0);
     }
 
     @Override
     public void onActivityResumed(Activity activity) {
+        SplashIconHider.onActivityResumed(activity);
         tryInject(activity, 0);
     }
 
@@ -100,6 +100,7 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
 
     @Override
     public void onActivityDestroyed(Activity activity) {
+        SplashIconHider.onActivityDestroyed(activity);
     }
 
     private static void tryInject(Activity activity, int attempt) {
@@ -208,7 +209,7 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
         boolean changed = false;
         changed |= addToggle(
                 activity,
-                fragment,
+                root,
                 featuresScreen,
                 CustomSettings.KEY_WILDCARD_BLOCK,
                 WILDCARD_BLOCK_TITLE_KO,
@@ -218,7 +219,7 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
         );
         changed |= addToggle(
                 activity,
-                fragment,
+                root,
                 featuresScreen,
                 CustomSettings.KEY_DISABLE_COMMENT_LIST_BLOCK,
                 COMMENT_LIST_BLOCK_TITLE_KO,
@@ -228,33 +229,13 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
         );
         changed |= addToggle(
                 activity,
-                fragment,
+                root,
                 featuresScreen,
-                CustomSettings.KEY_HIDE_SPLIT_EMPTY_LOGO,
-                HIDE_SPLIT_EMPTY_LOGO_TITLE_KO,
-                HIDE_SPLIT_EMPTY_LOGO_TITLE_EN,
-                HIDE_SPLIT_EMPTY_LOGO_SUMMARY_KO,
-                HIDE_SPLIT_EMPTY_LOGO_SUMMARY_EN
-        );
-        changed |= addToggle(
-                activity,
-                fragment,
-                featuresScreen,
-                CustomSettings.KEY_HIDE_GALLERY_LIST_TITLE,
-                HIDE_GALLERY_LIST_TITLE_TITLE_KO,
-                HIDE_GALLERY_LIST_TITLE_TITLE_EN,
-                HIDE_GALLERY_LIST_TITLE_SUMMARY_KO,
-                HIDE_GALLERY_LIST_TITLE_SUMMARY_EN
-        );
-        changed |= addToggle(
-                activity,
-                fragment,
-                featuresScreen,
-                CustomSettings.KEY_HIDE_READ_TOP_TITLE,
-                HIDE_READ_TOP_TITLE_TITLE_KO,
-                HIDE_READ_TOP_TITLE_TITLE_EN,
-                HIDE_READ_TOP_TITLE_SUMMARY_KO,
-                HIDE_READ_TOP_TITLE_SUMMARY_EN
+                CustomSettings.KEY_HIDE_DCINSIDE_UI,
+                HIDE_DCINSIDE_UI_TITLE_KO,
+                HIDE_DCINSIDE_UI_TITLE_EN,
+                HIDE_DCINSIDE_UI_SUMMARY_KO,
+                HIDE_DCINSIDE_UI_SUMMARY_EN
         );
 
         if (changed) {
@@ -264,7 +245,7 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
 
     private static boolean addToggle(
             Activity activity,
-            PreferenceFragment fragment,
+            PreferenceScreen root,
             PreferenceScreen featuresScreen,
             String key,
             String titleKo,
@@ -272,12 +253,12 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
             String summaryKo,
             String summaryEn
     ) {
-        if (fragment.findPreference(key) != null || featuresScreen.findPreference(key) != null) {
+        if (root.findPreference(key) != null || featuresScreen.findPreference(key) != null) {
             return false;
         }
 
         boolean korean = isKorean(activity);
-        SwitchPreference preference = new SwitchPreference(activity);
+        SwitchPreference preference = createMatchingSwitchPreference(activity, root);
         preference.setKey(key);
         preference.setPersistent(false);
         preference.setTitle(korean ? titleKo : titleEn);
@@ -294,6 +275,88 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
 
         featuresScreen.addPreference(preference);
         return true;
+    }
+
+    /**
+     * Creates the same switch preference implementation used by Ample's own settings rows.
+     *
+     * <p>Ample's settings XML maps {@code SwitchPreference} entries to
+     * {@code MorpheSwitchPreference}, which draws the custom row and switch via
+     * {@code MorphePreferenceStyle}. The class lives in the shared Morphe extension bundled with
+     * the patched app, so it is resolved reflectively: first from an existing switch preference
+     * in the settings screen, then by class name. Falls back to the platform switch preference
+     * when the Morphe implementation is unavailable.
+     */
+    private static SwitchPreference createMatchingSwitchPreference(
+            Activity activity,
+            PreferenceGroup root
+    ) {
+        Class<?> switchClass = findMorpheSwitchClass(root);
+        if (switchClass == null) {
+            try {
+                Class<?> candidate = Class.forName(MORPHE_SWITCH_PREFERENCE_CLASS);
+                if (SwitchPreference.class.isAssignableFrom(candidate)) {
+                    switchClass = candidate;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (switchClass != null) {
+            try {
+                Constructor<?> constructor = switchClass.getConstructor(Context.class);
+                Object instance = constructor.newInstance(activity);
+                if (instance instanceof SwitchPreference) {
+                    return (SwitchPreference) instance;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        return new SwitchPreference(activity);
+    }
+
+    private static Class<?> findMorpheSwitchClass(PreferenceGroup group) {
+        if (group == null) {
+            return null;
+        }
+
+        Class<?> fallback = null;
+        try {
+            for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
+                Preference preference = group.getPreference(i);
+                if (preference == null) {
+                    continue;
+                }
+
+                if (preference instanceof SwitchPreference) {
+                    Class<?> candidate = preference.getClass();
+                    if (candidate != SwitchPreference.class) {
+                        if (candidate.getName().contains("MorpheSwitchPreference")) {
+                            return candidate;
+                        }
+                        if (fallback == null) {
+                            fallback = candidate;
+                        }
+                    }
+                }
+
+                if (preference instanceof PreferenceGroup) {
+                    Class<?> nested = findMorpheSwitchClass((PreferenceGroup) preference);
+                    if (nested != null) {
+                        if (nested.getName().contains("MorpheSwitchPreference")) {
+                            return nested;
+                        }
+                        if (fallback == null) {
+                            fallback = nested;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        return fallback;
     }
 
     private static CharSequence resolveFeaturesTitle(Activity activity) {
