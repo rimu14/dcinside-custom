@@ -1,6 +1,5 @@
 package app.morphe.extension.dcinsidecustom.title;
 
-import android.content.res.Resources;
 import android.view.View;
 import android.widget.TextView;
 
@@ -81,58 +80,6 @@ public final class TitleVisibilityController {
     private static boolean hasTitleText(TextView titleView) {
         CharSequence text = titleView.getText();
         return text != null && text.length() > 0;
-    }
-
-    /**
-     * Verifies that {@code toolbar} is the expected app toolbar and returns its
-     * {@code toolbar_title} TextView, or {@code null} when the view does not match.
-     */
-    public static TextView resolveToolbarTitle(
-            View toolbar,
-            String toolbarIdResource,
-            int toolbarIdFallback,
-            String titleIdResource,
-            int titleIdFallback
-    ) {
-        if (toolbar == null) {
-            return null;
-        }
-
-        try {
-            int toolbarId = resolveId(toolbar, toolbarIdResource, toolbarIdFallback);
-            if (toolbarId == 0 || toolbar.getId() != toolbarId) {
-                return null;
-            }
-
-            int titleId = resolveId(toolbar, titleIdResource, titleIdFallback);
-            if (titleId == 0) {
-                return null;
-            }
-
-            View candidate = toolbar.findViewById(titleId);
-            if (candidate == null || candidate == toolbar || !(candidate instanceof TextView)) {
-                return null;
-            }
-
-            return (TextView) candidate;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static int resolveId(View view, String name, int fallbackId) {
-        try {
-            Resources resources = view.getResources();
-            if (resources != null) {
-                int id = resources.getIdentifier(name, "id", view.getContext().getPackageName());
-                if (id != 0) {
-                    return id;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
-        return fallbackId;
     }
 
     private static final class ViewState {
