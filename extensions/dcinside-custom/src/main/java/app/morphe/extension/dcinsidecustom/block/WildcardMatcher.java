@@ -4,6 +4,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.dcinsidecustom.settings.CustomSettings;
+
 public final class WildcardMatcher {
     private static final ConcurrentMap<String, Pattern> WILDCARD_PATTERN_CACHE = new ConcurrentHashMap<>();
 
@@ -14,6 +16,8 @@ public final class WildcardMatcher {
         if (blockedValues == null || target == null) {
             return false;
         }
+
+        boolean wildcardEnabled = CustomSettings.isWildcardBlockEnabled();
 
         for (Object blockedValue : blockedValues) {
             if (!(blockedValue instanceof String)) {
@@ -29,7 +33,7 @@ public final class WildcardMatcher {
                 return true;
             }
 
-            if (containsWildcard(pattern) && matchesWildcard(pattern, target)) {
+            if (wildcardEnabled && containsWildcard(pattern) && matchesWildcard(pattern, target)) {
                 return true;
             }
         }
@@ -42,21 +46,15 @@ public final class WildcardMatcher {
             return false;
         }
 
-        if (!containsWildcard(pattern)) {
+        if (!CustomSettings.isWildcardBlockEnabled() || !containsWildcard(pattern)) {
             return targetText.contains(pattern);
         }
 
         return wildcardFind(pattern, targetText);
     }
 
-    public static boolean isBlockedForCommentNotification(
-            Object blockValues,
-            String memo,
-            String nickname,
-            String userId,
-            String ip
-    ) {
-        return false;
+    public static boolean filterCommentNotificationBlocked(boolean originalBlocked) {
+        return !CustomSettings.isDisableCommentListBlockEnabled() && originalBlocked;
     }
 
     private static boolean containsWildcard(String pattern) {

@@ -12,6 +12,7 @@ import app.morphe.patches.dcinsidecustom.block.fingerprints.BlockStateFingerprin
 import app.morphe.patches.dcinsidecustom.block.fingerprints.BlockValuesFilterFingerprint
 import app.morphe.patches.dcinsidecustom.block.fingerprints.isContainsObjectCall
 import app.morphe.patches.dcinsidecustom.block.fingerprints.isWordContainsCall
+import app.morphe.patches.dcinsidecustom.settings.customSettingsPatch
 import app.morphe.patches.dcinsidecustom.shared.Constants.COMPATIBILITY_DC_INSIDE
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -30,6 +31,7 @@ val wildcardBlockPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_DC_INSIDE)
     extendWith("extensions/dcinside-custom.mpe")
+    dependsOn(customSettingsPatch)
 
     execute {
         fun getContainsCallIndexes(method: MutableMethod, minimumCount: Int): List<Int> {
