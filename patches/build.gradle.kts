@@ -14,19 +14,8 @@ patches {
 }
 
 dependencies {
-    // Used by JsonGenerator.
-    implementation(libs.gson)
-    implementation(kotlin("metadata-jvm"))
-
-    // Required due to smali, or build fails. Can be removed once smali is bumped.
-    implementation(libs.guava)
-
-    implementation(libs.morphe.patches.library) {
-        // The patcher-provided classpath supplies the matching Smali revision.
-        exclude(group = "com.github.MorpheApp.smali")
-    }
-
-    implementation(libs.apksig)
+    // Morphe Patcher and SMALI are supplied by the `software.morphe.patches` plugin
+    // as patcher-provided dependencies (see `morphe-patcher` / `smali` in libs.versions.toml).
 
     // Android API stubs defined here.
     compileOnly(project(":patches:stub"))

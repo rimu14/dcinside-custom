@@ -1,8 +1,8 @@
 # DCInside Custom Morphe Patches
 
-Standalone Morphe 2.6.0 patch source with two custom DCInside patches ported from the
-legacy ReVanced patches. It is designed to be loaded as a second patch source alongside
-AmpleReVanced's patches.
+Standalone Morphe patch source (Morphe Patcher 2.9.0, `software.morphe.patches` 2.3.1)
+with two custom DCInside patches ported from the legacy ReVanced patches. It is
+designed to be loaded as a second patch source alongside AmpleReVanced's patches.
 
 ## Patches
 
@@ -45,7 +45,7 @@ The word-contains helper accepts both the 5.3.42 3-argument shape
 
 ```
 settings.gradle.kts / build.gradle.kts / gradle.properties / gradle/libs.versions.toml
-gradle/wrapper/                         Gradle 9.7.1 wrapper
+gradle/wrapper/                         Gradle 9.9.4 wrapper
 patches/build.gradle.kts                Morphe patches plugin metadata and dependencies
 patches/stub/                           Android API compile stubs
 patches/src/main/kotlin/app/morphe/patches/dcinsidecustom/
@@ -71,16 +71,14 @@ Requirements:
   sdk.dir=C:/Users/<you>/AppData/Local/Android/Sdk
   ```
 
-- GitHub Packages credentials for `https://maven.pkg.github.com/MorpheApp/registry`:
-  set `GITHUB_ACTOR` (GitHub username) and `GITHUB_TOKEN` (token with `read:packages`),
-  or Gradle properties `gpr.user` / `gpr.key` in `~/.gradle/gradle.properties`.
+No GitHub Packages token is required: the `software.morphe.patches` plugin is resolved
+from the Gradle Plugin Portal, and Morphe Patcher (`io.github.morpheapp:morphe-patcher`)
+and SMALI are resolved from Maven Central / JitPack.
 
 Build:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.13.1+2"
-$env:GITHUB_ACTOR = "<github-username>"
-$env:GITHUB_TOKEN = "<token-with-read:packages>"
 .\gradlew.bat :patches:buildAndroid --no-daemon
 ```
 
@@ -101,10 +99,11 @@ AmpleReVanced patch.
 1. Replace `OWNER` in `patches/build.gradle.kts` (`about.source`) and in the
    `patches-bundle.json` template with your GitHub username/org.
 2. Push to `main` (or run the **Release** workflow manually).
-3. The workflow builds `patches-<version>.mpp` with the Morphe GitHub Packages token,
+3. The workflow builds `patches-<version>.mpp` (no GitHub Packages token needed),
    creates or updates the `v<version>` GitHub Release with the `.mpp` asset, writes
    `patches-bundle.json` with the release URL/version/timestamp, and commits it back
    with `[skip ci]`.
 4. To publish a new release, bump `version` in `gradle.properties` and push.
 
-The workflow only uses the automatic `secrets.GITHUB_TOKEN`; no secrets are hardcoded.
+The workflow only uses the automatic `secrets.GITHUB_TOKEN` for publishing the release
+and commits; no GitHub Packages permission or other secrets are needed.
