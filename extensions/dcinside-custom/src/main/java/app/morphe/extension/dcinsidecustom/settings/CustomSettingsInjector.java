@@ -48,6 +48,20 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
     private static final String HIDE_SPLIT_EMPTY_LOGO_SUMMARY_EN =
             "Hides the DCInside logo shown when no post is selected in split mode.";
 
+    private static final String HIDE_GALLERY_LIST_TITLE_TITLE_KO = "글목록 상단 갤러리 이름 숨기기";
+    private static final String HIDE_GALLERY_LIST_TITLE_TITLE_EN = "Hide gallery list title";
+    private static final String HIDE_GALLERY_LIST_TITLE_SUMMARY_KO =
+            "갤러리 글목록 화면 위쪽에 표시되는 갤러리 이름을 숨깁니다.";
+    private static final String HIDE_GALLERY_LIST_TITLE_SUMMARY_EN =
+            "Hides the gallery name shown at the top of the gallery post list screen.";
+
+    private static final String HIDE_READ_TOP_TITLE_TITLE_KO = "게시글 상단 큰 제목 숨기기";
+    private static final String HIDE_READ_TOP_TITLE_TITLE_EN = "Hide post top large title";
+    private static final String HIDE_READ_TOP_TITLE_SUMMARY_KO =
+            "글 내용 위에 표시되는 제목 중 맨 위 큰 제목을 숨깁니다.";
+    private static final String HIDE_READ_TOP_TITLE_SUMMARY_EN =
+            "Hides the larger top title shown above the post content.";
+
     private static final CustomSettingsInjector INSTANCE = new CustomSettingsInjector();
 
     private CustomSettingsInjector() {
@@ -221,6 +235,26 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
                 HIDE_SPLIT_EMPTY_LOGO_TITLE_EN,
                 HIDE_SPLIT_EMPTY_LOGO_SUMMARY_KO,
                 HIDE_SPLIT_EMPTY_LOGO_SUMMARY_EN
+        );
+        changed |= addToggle(
+                activity,
+                fragment,
+                featuresScreen,
+                CustomSettings.KEY_HIDE_GALLERY_LIST_TITLE,
+                HIDE_GALLERY_LIST_TITLE_TITLE_KO,
+                HIDE_GALLERY_LIST_TITLE_TITLE_EN,
+                HIDE_GALLERY_LIST_TITLE_SUMMARY_KO,
+                HIDE_GALLERY_LIST_TITLE_SUMMARY_EN
+        );
+        changed |= addToggle(
+                activity,
+                fragment,
+                featuresScreen,
+                CustomSettings.KEY_HIDE_READ_TOP_TITLE,
+                HIDE_READ_TOP_TITLE_TITLE_KO,
+                HIDE_READ_TOP_TITLE_TITLE_EN,
+                HIDE_READ_TOP_TITLE_SUMMARY_KO,
+                HIDE_READ_TOP_TITLE_SUMMARY_EN
         );
 
         if (changed) {
