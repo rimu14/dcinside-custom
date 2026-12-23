@@ -20,7 +20,6 @@ val hideSplitEmptyLogoPatch = patch(
     description = "Hides the DCInside logo shown when no post is selected in split mode.",
 ) {
     compatibleWith(COMPATIBILITY_DC_INSIDE)
-    extendWith("extensions/dcinside-custom.mpe")
     dependsOn(customSettingsPatch)
 
     execute {

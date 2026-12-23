@@ -18,7 +18,6 @@ val hideGalleryListTitlePatch = patch(
     description = "Hides the gallery name shown at the top of the gallery post list screen.",
 ) {
     compatibleWith(COMPATIBILITY_DC_INSIDE)
-    extendWith("extensions/dcinside-custom.mpe")
     dependsOn(customSettingsPatch)
 
     execute {

@@ -30,7 +30,6 @@ val wildcardBlockPatch = patch(
     description = "Adds wildcard blocking for post titles and nicknames.",
 ) {
     compatibleWith(COMPATIBILITY_DC_INSIDE)
-    extendWith("extensions/dcinside-custom.mpe")
     dependsOn(customSettingsPatch)
 
     execute {

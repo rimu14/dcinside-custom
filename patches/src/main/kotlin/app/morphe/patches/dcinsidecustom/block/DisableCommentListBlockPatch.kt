@@ -30,7 +30,6 @@ val disableCommentListBlockPatch = patch(
     description = "Disables block filtering in comment lists and comment notifications.",
 ) {
     compatibleWith(COMPATIBILITY_DC_INSIDE)
-    extendWith("extensions/dcinside-custom.mpe")
     dependsOn(customSettingsPatch)
 
     execute {

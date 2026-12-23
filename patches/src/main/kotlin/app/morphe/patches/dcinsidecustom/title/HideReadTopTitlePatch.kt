@@ -18,7 +18,6 @@ val hideReadTopTitlePatch = patch(
     description = "Hides the larger top title shown above the post content.",
 ) {
     compatibleWith(COMPATIBILITY_DC_INSIDE)
-    extendWith("extensions/dcinside-custom.mpe")
     dependsOn(customSettingsPatch)
 
     execute {
