@@ -1,0 +1,24 @@
+### Gradle / Android
+.gradle/
+**/build/
+!**/src/**/build/
+local.properties
+*.apk
+*.xapk
+*.log
+hs_err_pid*
+
+### IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+
+### Wrapper
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+### Node (not used by this repo, ignored for safety)
+node_modules/
