@@ -10,7 +10,7 @@ alongside AmpleReVanced's patches.
 | --- | --- | --- |
 | Enable wildcard block | Adds wildcard blocking for post titles and nicknames. | Replaces the first `contains(Ljava/lang/Object;)Z` checks in the block filter, block state, and block values filter with `WildcardMatcher.matchesAny`, and replaces the Kotlin word-contains call with `WildcardMatcher.containsOrWildcardMatch`. `*` and `?` work in blocked values. |
 | Disable comment list block | Disables block filtering in comment lists and comment notifications. | Makes the comment-list filter always return `false` and redirects the two notification block-check calls to `WildcardMatcher.isBlockedForCommentNotification` (always `false`). |
-| Hide DCInside UI | Hides DCInside splash/main branding and titles, and moves the auto-refresh button next to the menu button. | Controlled by one toggle (`dcinside_custom_hide_dcinside_ui`, default on, KO "디시 숨기기" / EN "Hide DCInside UI"). Hides the startup splash icon in `HomeActivity` by replacing its `DCSplashTheme` window background with the solid `windowSplashScreenBackground` color and, on Android 12+, hiding the `SplashScreenView` icon in the `SplashScreen` exit listener (and removing the splash view immediately so startup is not delayed). Hides the `dcinside.com` overlay `ImageView` in `main_appbar`/`main_toolbar` (`fragment_main_basic.xml` and `fragment_main_split.xml`) with `INVISIBLE` so neighboring toolbar buttons do not shift. Removes the centered logo drawable from the split empty placeholder. Hides only the `toolbar_title` TextView inside the `list_toolbar` gallery list toolbar (`DcListToolbar.setTitle`) and the `post_read_toolbar` toolbar (`DcToolbar.setTitle`, leaving the smaller `read_header_subject` title untouched) using alpha `0f` instead of `GONE`, so hidden titles remain laid out and clickable. Translates the gallery list auto-refresh/pause icon (`toolbar_left_icon` in `DcListToolbar`) next to the toolbar navigation/menu button and raises its Z above the centered title block so it stays visible and receives touch events. Turning the toggle off refreshes all of these views, saved alpha/visibility, window background, translation, and Z back to their original state. |
+| Hide DCInside UI | Hides DCInside splash/main branding and titles, and moves the auto-refresh button next to the menu button. | Controlled by the `디시 숨기기` / `Hide DCInside UI` toggle (`dcinside_custom_hide_dcinside_ui`, default on). Hides the startup splash DCInside logo at the resource level: the `DCSplashTheme` style in all four configuration files (`res/values/styles.xml`, `res/values-night/styles.xml`, `res/values-v31/styles.xml`, `res/values-night-v31/styles.xml`) has its `windowSplashScreenAnimatedIcon` item replaced with `@android:color/transparent`, which also covers `Theme.SplashScreen.Common`'s `windowBackground` (`compat_splash_screen_no_icon_background`, which references the theme's `windowSplashScreenAnimatedIcon` attribute). The `HomeActivity` runtime guard (`SplashIconHider`) remains as a fallback on Android 12+. Hides the `dcinside.com` overlay `ImageView` in `main_appbar`/`main_toolbar` (`fragment_main_basic.xml` and `fragment_main_split.xml`) with `INVISIBLE` so neighboring toolbar buttons do not shift. Removes the centered logo drawable from the split empty placeholder. Hides only the `toolbar_title` TextView inside the `list_toolbar` gallery list toolbar (`DcListToolbar.setTitle`) and the `post_read_toolbar` toolbar (`DcToolbar.setTitle`, leaving the smaller `read_header_subject` title untouched) using alpha `0f` instead of `GONE`, so hidden titles remain laid out and clickable. Relocates the gallery list auto-refresh/pause icon (`toolbar_left_icon` in `DcListToolbar`) in toolbar coordinates to the right edge of the left navigation/menu `ImageButton` plus a `4dp` gap (`48dp` fallback before layout), accounting for intermediate ancestor offsets such as `toolbar_overlay`; both the toolbar and the icon are observed with layout-change listeners, and the icon's Z is raised above the centered title block so it stays visible and receives touch events. Turning the toggle off refreshes all of these views, saved alpha/visibility, translation, and Z, and resets the auto-refresh `translationX` to `0` with its original Z. |
 
 Compatibility: `com.dcinside.app.android` version `5.3.42` (XAPK), matching
 `dcinside-v5.3.42.xapk`.
@@ -26,10 +26,18 @@ Compatibility: `com.dcinside.app.android` version `5.3.42` (XAPK), matching
   `Hide DCInside UI` patch), `.settings`, and `...shared`.
 - Each patch only calls `extendWith("extensions/dcinside-custom.mpe")` and depends on
   the internal `customSettingsPatch`, which registers `CustomSettings.init` from
-  `Application.onCreate` and injects three toggles under `Morphe Settings -> Features`
-  (`Enable wildcard block`, `Disable comment list block`, `Hide DCInside UI`). Injected
-  toggles use Ample's `MorpheSwitchPreference` (resolved reflectively from the shared
-  extension) so their rows and switches match Ample's own switches.
+  `Application.onCreate` and adds a new `커스텀` (KO) / `Custom` (EN) preference screen
+  (`morphe_pref_category_custom`) directly below `기능` (`Features`,
+  `morphe_pref_category_features`) in Morphe Settings. The tab copies the Features
+  screen's layout/widget resources and icon (`morphe_pref_icon_features`, layout
+  `morphe_preference_screen`). It contains three switches in this order:
+  1. `디시 숨기기` / `Hide DCInside UI` (`dcinside_custom_hide_dcinside_ui`, default on, order 10)
+  2. `와일드카드 차단` / `Enable wildcard block` (`dcinside_custom_wildcard_block`, default off, order 20)
+  3. `댓글 차단 비활성화` / `Disable comment list block` (`dcinside_custom_disable_comment_list_block`, default off, order 30)
+  `CustomSettings.getDefaultBoolean` returns `true` only for `dcinside_custom_hide_dcinside_ui`;
+  all other custom settings default to `false`. Injected toggles use Ample's
+  `MorpheSwitchPreference` (resolved reflectively from the shared extension) so their
+  rows and switches match Ample's own switches.
 - Patch names and descriptions match the legacy patches where applicable, so they do not
   collide with AmpleReVanced's DCInside patch names.
 
@@ -46,7 +54,7 @@ R8 renamed most of the 5.2.7 targets in 5.3.42, so the fingerprints are structur
 | `CommentNotificationFilterFingerprint` | `Lcom/dcinside/app/msg/MessagingService;.L(Ljava/util/Map;)V` | `Lcom/dcinside/app/msg/MessagingService;.c(Lcom/google/firebase/messaging/RemoteMessage;)V` (two 5-register `invoke-static` block-check calls to `Lvy0;.b`) |
 | `PostContainerOnCreateFingerprint` / `PostContainerOnResumeFingerprint` | Split post container activity | `onCreate(Bundle)` referencing layout `0x7f0e004b` (`activity_post_container_split`) and its `onResume()` |
 | `ListToolbarSetTitleFingerprint` | `DcListToolbar.setTitle(CharSequence)` | AppCompat `Toolbar` subclass with `getTitleText()CharSequence` + `setTitleCompoundRight(Drawable)` markers; `setTitle(CharSequence)` invokes super `Toolbar.setTitle` |
-| `ListToolbarOnAttachedToWindowFingerprint` | `DcListToolbar.onAttachedToWindow()` | Same `DcListToolbar` markers; `onAttachedToWindow()` invokes super `Toolbar.onAttachedToWindow`. Registers the auto-refresh button relocator (`AutoRefreshRelocator`), which tracks `toolbar_left_icon` (`0x7f0b1265`) inside `toolbar_overlay` (`0x7f0b1266`) via a layout listener, translates it to the overlay start while the toggle is on, and raises its Z above the centered title block so it is not covered or blocked for touches (`translationX = 0` and original Z when off). |
+| `ListToolbarOnAttachedToWindowFingerprint` | `DcListToolbar.onAttachedToWindow()` | Same `DcListToolbar` markers; `onAttachedToWindow()` invokes super `Toolbar.onAttachedToWindow`. Registers the auto-refresh button relocator (`AutoRefreshRelocator`), which tracks `toolbar_left_icon` (`0x7f0b1265`) inside `toolbar_overlay` (`0x7f0b1266`) with layout listeners on both the toolbar and the icon. It computes the target in toolbar coordinates as the right edge of the left navigation/menu `ImageButton` plus `4dp` (`48dp` fallback before the nav button is laid out), subtracts the sum of intermediate ancestor left offsets (`toolbar_overlay.getLeft()` etc.), and sets `translationX = targetLeftInParent - icon.getLeft()` while raising Z above the centered title block so it is not covered or blocked for touches. When the toggle is off, `translationX` is reset to `0f` and the original Z is restored. |
 | `ReadToolbarSetTitleFingerprint` | `DcToolbar.setTitle(CharSequence)` | AppCompat `Toolbar` subclass with `getTitleView()TextView` + `setInfoTitle(CharSequence)` markers; `setTitle(CharSequence)` invokes super `Toolbar.setTitle` |
 | `MainFragmentOnViewCreatedFingerprint` | Main fragment `onViewCreated(View, Bundle)` | `Lwe6;.onViewCreated` (class has `RecyclerView`, `AppBarLayout`, and `StateAnnounceView` fields; method invokes `DcToolbar`, `RecyclerView`, and `StateAnnounceView` markers). Injects `MainLogoHider.apply(view)`, which hides the untagged `index_dc_logo` `ImageView` sibling of `main_toolbar` with `INVISIBLE`. |
 
@@ -107,7 +115,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.13.1+2"
 .\gradlew.bat :patches:buildAndroid --no-daemon
 ```
 
-Output: `patches/build/libs/patches-<version>.mpp` (current version `1.3.0`).
+Output: `patches/build/libs/patches-<version>.mpp` (current version `1.3.1`).
 
 The `.mpp` bundles `classes.dex` (the three public patches) and
 `extensions/dcinside-custom.mpe` (the extension classes).

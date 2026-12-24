@@ -6,6 +6,7 @@ import android.app.Fragment;
 import android.app.FragmentManager;
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
@@ -28,11 +29,18 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
     private static final String FEATURES_SCREEN_KEY = "morphe_pref_category_features";
     private static final String FEATURES_TITLE_RESOURCE = "morphe_settings_section_features";
     private static final String FEATURES_ICON_RESOURCE = "morphe_pref_icon_features";
+    private static final String CUSTOM_SCREEN_KEY = "morphe_pref_category_custom";
+    private static final String CUSTOM_TITLE_KO = "커스텀";
+    private static final String CUSTOM_TITLE_EN = "Custom";
+    private static final String PREFERENCE_SCREEN_LAYOUT_RESOURCE = "morphe_preference_screen";
     private static final String MORPHE_SWITCH_PREFERENCE_CLASS =
             "app.morphe.extension.shared.settings.preference.MorpheSwitchPreference";
     private static final int SETTINGS_FRAGMENT_CONTAINER_ID = 0x00f00001;
     private static final long RETRY_DELAY_MS = 32L;
     private static final int MAX_RETRY_ATTEMPTS = 25;
+    private static final int ROOT_ORDER_STEP = 10;
+    private static final int CUSTOM_SCREEN_ORDER_OFFSET = 5;
+    private static final int TOGGLE_ORDER_STEP = 10;
 
     private static final String WILDCARD_BLOCK_TITLE_KO = "와일드카드 차단";
     private static final String WILDCARD_BLOCK_TITLE_EN = "Enable wildcard block";
@@ -170,48 +178,61 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
             return;
         }
 
-        Preference existing = fragment.findPreference(FEATURES_SCREEN_KEY);
-        if (existing == null) {
-            existing = root.findPreference(FEATURES_SCREEN_KEY);
-        }
+        Preference existing = findPreference(fragment, root, FEATURES_SCREEN_KEY);
+        PreferenceScreen featuresScreen = existing instanceof PreferenceScreen
+                ? (PreferenceScreen) existing
+                : null;
 
-        PreferenceScreen featuresScreen;
-        if (existing instanceof PreferenceScreen) {
-            featuresScreen = (PreferenceScreen) existing;
+        Preference existingCustom = findPreference(fragment, root, CUSTOM_SCREEN_KEY);
+        PreferenceScreen customScreen;
+        boolean customAdded = false;
+        if (existingCustom instanceof PreferenceScreen) {
+            customScreen = (PreferenceScreen) existingCustom;
         } else {
             PreferenceManager preferenceManager = fragment.getPreferenceManager();
             if (preferenceManager == null) {
                 return;
             }
 
-            featuresScreen = preferenceManager.createPreferenceScreen(activity);
-            if (featuresScreen == null) {
+            customScreen = preferenceManager.createPreferenceScreen(activity);
+            if (customScreen == null) {
                 return;
             }
 
-            featuresScreen.setKey(FEATURES_SCREEN_KEY);
-            featuresScreen.setTitle(resolveFeaturesTitle(activity));
-            try {
-                int iconId = activity.getResources().getIdentifier(
-                        FEATURES_ICON_RESOURCE,
-                        "drawable",
-                        activity.getPackageName()
-                );
-                if (iconId != 0) {
-                    featuresScreen.setIcon(iconId);
-                }
-            } catch (Throwable ignored) {
-            }
-
-            root.addPreference(featuresScreen);
+            customScreen.setKey(CUSTOM_SCREEN_KEY);
+            copyScreenStyle(activity, featuresScreen, customScreen);
+            customScreen.setPersistent(false);
+            customAdded = true;
         }
 
-        boolean changed = false;
+        boolean korean = isKorean(activity);
+        customScreen.setTitle(korean ? CUSTOM_TITLE_KO : CUSTOM_TITLE_EN);
+
+        boolean changed = configureRootOrders(root, featuresScreen, customScreen, customAdded);
+        if (customScreen.isOrderingAsAdded()) {
+            customScreen.setOrderingAsAdded(false);
+            changed = true;
+        }
+
         changed |= addToggle(
                 activity,
                 root,
                 featuresScreen,
+                customScreen,
+                CustomSettings.KEY_HIDE_DCINSIDE_UI,
+                TOGGLE_ORDER_STEP,
+                HIDE_DCINSIDE_UI_TITLE_KO,
+                HIDE_DCINSIDE_UI_TITLE_EN,
+                HIDE_DCINSIDE_UI_SUMMARY_KO,
+                HIDE_DCINSIDE_UI_SUMMARY_EN
+        );
+        changed |= addToggle(
+                activity,
+                root,
+                featuresScreen,
+                customScreen,
                 CustomSettings.KEY_WILDCARD_BLOCK,
+                TOGGLE_ORDER_STEP * 2,
                 WILDCARD_BLOCK_TITLE_KO,
                 WILDCARD_BLOCK_TITLE_EN,
                 WILDCARD_BLOCK_SUMMARY_KO,
@@ -221,21 +242,13 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
                 activity,
                 root,
                 featuresScreen,
+                customScreen,
                 CustomSettings.KEY_DISABLE_COMMENT_LIST_BLOCK,
+                TOGGLE_ORDER_STEP * 3,
                 COMMENT_LIST_BLOCK_TITLE_KO,
                 COMMENT_LIST_BLOCK_TITLE_EN,
                 COMMENT_LIST_BLOCK_SUMMARY_KO,
                 COMMENT_LIST_BLOCK_SUMMARY_EN
-        );
-        changed |= addToggle(
-                activity,
-                root,
-                featuresScreen,
-                CustomSettings.KEY_HIDE_DCINSIDE_UI,
-                HIDE_DCINSIDE_UI_TITLE_KO,
-                HIDE_DCINSIDE_UI_TITLE_EN,
-                HIDE_DCINSIDE_UI_SUMMARY_KO,
-                HIDE_DCINSIDE_UI_SUMMARY_EN
         );
 
         if (changed) {
@@ -243,23 +256,159 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
         }
     }
 
+    private static Preference findPreference(
+            PreferenceFragment fragment,
+            PreferenceScreen root,
+            String key
+    ) {
+        Preference existing = fragment.findPreference(key);
+        if (existing == null) {
+            existing = root.findPreference(key);
+        }
+        return existing;
+    }
+
+    private static boolean configureRootOrders(
+            PreferenceScreen root,
+            PreferenceScreen featuresScreen,
+            PreferenceScreen customScreen,
+            boolean customAdded
+    ) {
+        boolean changed = false;
+        if (root.isOrderingAsAdded()) {
+            root.setOrderingAsAdded(false);
+            changed = true;
+        }
+
+        int index = 0;
+        for (int i = 0, count = root.getPreferenceCount(); i < count; i++) {
+            Preference preference = root.getPreference(i);
+            if (preference == null || preference == customScreen) {
+                continue;
+            }
+
+            int order = (index + 1) * ROOT_ORDER_STEP;
+            if (preference.getOrder() != order) {
+                preference.setOrder(order);
+                changed = true;
+            }
+            index++;
+        }
+
+        int featuresOrder = featuresScreen != null ? featuresScreen.getOrder() : 0;
+        int customOrder = featuresOrder > 0
+                ? featuresOrder + CUSTOM_SCREEN_ORDER_OFFSET
+                : 0;
+        if (customScreen.getOrder() != customOrder) {
+            customScreen.setOrder(customOrder);
+            changed = true;
+        }
+
+        if (customAdded) {
+            root.addPreference(customScreen);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static void copyScreenStyle(
+            Activity activity,
+            PreferenceScreen featuresScreen,
+            PreferenceScreen target
+    ) {
+        int layoutResource = 0;
+        int widgetLayoutResource = 0;
+        Drawable icon = null;
+        boolean iconSpaceReserved = true;
+        if (featuresScreen != null) {
+            try {
+                layoutResource = featuresScreen.getLayoutResource();
+            } catch (Throwable ignored) {
+            }
+            try {
+                widgetLayoutResource = featuresScreen.getWidgetLayoutResource();
+            } catch (Throwable ignored) {
+            }
+            try {
+                icon = featuresScreen.getIcon();
+            } catch (Throwable ignored) {
+            }
+            try {
+                iconSpaceReserved = featuresScreen.isIconSpaceReserved();
+            } catch (Throwable ignored) {
+            }
+        }
+
+        try {
+            Resources resources = activity.getResources();
+            String packageName = activity.getPackageName();
+            if (layoutResource == 0) {
+                layoutResource = resources.getIdentifier(
+                        PREFERENCE_SCREEN_LAYOUT_RESOURCE,
+                        "layout",
+                        packageName
+                );
+            }
+            if (layoutResource != 0) {
+                target.setLayoutResource(layoutResource);
+            }
+            if (widgetLayoutResource != 0) {
+                target.setWidgetLayoutResource(widgetLayoutResource);
+            }
+
+            int iconResource = resources.getIdentifier(
+                    FEATURES_ICON_RESOURCE,
+                    "drawable",
+                    packageName
+            );
+            if (iconResource != 0) {
+                target.setIcon(iconResource);
+            } else if (icon != null) {
+                target.setIcon(icon);
+            }
+            target.setIconSpaceReserved(iconSpaceReserved);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static boolean addToggle(
             Activity activity,
             PreferenceScreen root,
             PreferenceScreen featuresScreen,
+            PreferenceScreen targetScreen,
             String key,
+            int order,
             String titleKo,
             String titleEn,
             String summaryKo,
             String summaryEn
     ) {
-        if (root.findPreference(key) != null || featuresScreen.findPreference(key) != null) {
-            return false;
+        boolean changed = false;
+        if (featuresScreen != null) {
+            Preference legacy = featuresScreen.findPreference(key);
+            if (legacy != null && legacy != targetScreen.findPreference(key)) {
+                featuresScreen.removePreference(legacy);
+                changed = true;
+            }
+        }
+
+        Preference existing = targetScreen.findPreference(key);
+        if (existing == null) {
+            existing = root.findPreference(key);
+        }
+        if (existing != null) {
+            if (existing.getOrder() != order) {
+                existing.setOrder(order);
+                changed = true;
+            }
+            return changed;
         }
 
         boolean korean = isKorean(activity);
         SwitchPreference preference = createMatchingSwitchPreference(activity, root);
         preference.setKey(key);
+        preference.setOrder(order);
         preference.setPersistent(false);
         preference.setTitle(korean ? titleKo : titleEn);
         preference.setSummary(korean ? summaryKo : summaryEn);
@@ -273,7 +422,7 @@ public final class CustomSettingsInjector implements Application.ActivityLifecyc
             return true;
         });
 
-        featuresScreen.addPreference(preference);
+        targetScreen.addPreference(preference);
         return true;
     }
 

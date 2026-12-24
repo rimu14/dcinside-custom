@@ -116,16 +116,21 @@ public final class CustomSettings {
         }
     }
 
+    public static boolean getDefaultBoolean(String key) {
+        return KEY_HIDE_DCINSIDE_UI.equals(key);
+    }
+
     public static boolean getBoolean(String key) {
+        boolean defaultValue = getDefaultBoolean(key);
         SharedPreferences preferences = prefs();
         if (preferences == null) {
-            return true;
+            return defaultValue;
         }
 
         try {
-            return preferences.getBoolean(key, true);
+            return preferences.getBoolean(key, defaultValue);
         } catch (Throwable ignored) {
-            return true;
+            return defaultValue;
         }
     }
 
