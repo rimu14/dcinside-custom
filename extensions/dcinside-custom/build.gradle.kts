@@ -5,6 +5,11 @@ configurations.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
 }
 
+dependencies {
+    // DcListToolbar extends the AppCompat Toolbar already shipped by DCInside.
+    compileOnly("androidx.appcompat:appcompat:1.6.1")
+}
+
 android {
     namespace = "app.morphe.extension.dcinsidecustom"
     compileSdk = 35
